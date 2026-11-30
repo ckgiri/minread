@@ -40,6 +40,7 @@ function nameKey(s: string, start: number, end: number): number {
   return key;
 }
 
+export const INLINE_TAGS = new Set(INLINE_NAMES);
 const INLINE = new Set(INLINE_NAMES.map((name) => nameKey(name, 0, name.length)));
 const IMG = nameKey("img", 0, 3);
 

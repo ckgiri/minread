@@ -33,11 +33,21 @@ npm run build      # builds dist/
 
 | Path | What's in it |
 |---|---|
-| [src/index.ts](src/index.ts) | The public API: options, rounding, `formatDuration`, `detectFormat` |
+| [src/index.ts](src/index.ts) | The main entry (`minread`): `minread`, `countWords`, `detectFormat` |
+| [src/core.ts](src/core.ts) | Options, result type, timing, rounding and `formatDuration`, shared by every entry |
 | [src/count.ts](src/count.ts) | Word and character counting by script |
 | [src/markdown.ts](src/markdown.ts) | Markdown: syntax, front matter, code blocks and images |
 | [src/html.ts](src/html.ts) | HTML: tags, scripts and styles, entities, code and images |
-| [test/minread.test.ts](test/minread.test.ts) | Tests |
+| [src/remark.ts](src/remark.ts) | `minread/remark`: the remark plugin and `minreadMdast` (Markdown and MDX trees) |
+| [src/rehype.ts](src/rehype.ts) | `minread/rehype`: the rehype plugin and `minreadHast` (HTML trees) |
+| [src/tree.ts](src/tree.ts) | Shared by the plugins: local tree types, front matter, where results are stored |
+| [src/react.ts](src/react.ts) | `minread/react`: `<ReadingTime>` and `useReadingTime` |
+| [test/minread.test.ts](test/minread.test.ts) | Tests for the main entry |
+| [test/plugins.test.ts](test/plugins.test.ts) | Plugin tests with real unified pipelines, compared with `minread(string)` |
+| [test/react.test.ts](test/react.test.ts) | React tests, rendered on the server |
+| [test/fixtures.ts](test/fixtures.ts) | Realistic documents shared by the tests |
+
+The main entry must stay free of React and unified imports. The plugins never import unified, remark, rehype or their types at runtime; those packages are dev dependencies for the tests only. React is an optional peer dependency used only by `minread/react`.
 
 ## Rules that keep minread reliable
 
@@ -47,6 +57,7 @@ npm run build      # builds dist/
 4. **Keep the result shape.** `{ text, minutes, time, words }` stays compatible. Add fields, don't change them.
 5. **Never throw.**
 6. **No escape sequences for invisible characters.** Write them as numeric code points (`String.fromCodePoint(0x200b)`, `cp === 0x202e`). Escapes have a way of turning into the real, invisible characters in source files.
+7. **Plugins match the string.** For the same Markdown document, the remark and rehype plugins give the same result as `minread(markdown)`. A change to one side needs the same change, or a test that explains the difference, on the other.
 
 ## Tests
 

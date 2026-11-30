@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+New entry points for remark, rehype, MDX and React. `minread()` and its results are unchanged, and the main entry still has no dependencies and imports nothing from React or unified.
+
+- `minread/remark`: `remarkMinread(options)`, a remark plugin that measures the parsed Markdown or MDX tree. Code blocks count as code, images as images, and inline code as text. Front matter, HTML comments, link definitions, autolink URLs and MDX imports, exports and `{expressions}` are not read; text inside MDX JSX elements is. Front matter is skipped even without a front matter plugin.
+- `minread/rehype`: `rehypeMinread(options)`, the same for HTML trees: `<pre>` counts as code, `<img>` as images, and `<script>`, `<style>`, `<noscript>`, comments and hidden elements are not read.
+- Both plugins put the result on `file.data.minread` (change the key with `dataKey`), and its `text` on `file.data.astro.frontmatter.minutesRead` in Astro, and on `file.data.matter.minutesRead` or `file.data.frontmatter.minutesRead` when front matter is already there, as with next-mdx-remote's `parseFrontmatter`. Change the field with `frontmatterKey`, or turn it off with `false`.
+- `minreadMdast(tree, options)` and `minreadHast(tree, options)` measure a tree you already have.
+- `minread/react`: `<ReadingTime source={text} />` and `useReadingTime(text, options)`. React is an optional peer dependency, needed only for this entry. Works in React Server Components.
+- For the same Markdown document, the plugins give the same result as `minread(markdown)`. For MDX they read less: imports, exports and expressions are not counted.
+- The plugins never throw, handle trees of any depth without recursion, and stay linear.
+
 ## 1.0.1
 
 No changes to how the library behaves; upgrading is safe.

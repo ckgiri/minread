@@ -16,6 +16,8 @@
 <p>
   <a href="#installation">Installation</a> ·
   <a href="#quick-start">Quick start</a> ·
+  <a href="#remark-rehype-and-mdx">remark, rehype and MDX</a> ·
+  <a href="#react">React</a> ·
   <a href="#recipes">Recipes</a> ·
   <a href="#how-its-calculated">How it's calculated</a> ·
   <a href="#api">API</a> ·
@@ -48,9 +50,11 @@ minread(post).text
 - 🖼️ **Images**: adds time for each image, the way Medium does: 12 seconds, then 11, 10 ... down to 3
 - 💻 **Code blocks**: read at a slower speed, or left out
 - 🌐 **Any language**: write the label yourself, e.g. "3 मिनट पढ़ें"
+- 🧩 **remark, rehype and MDX plugins**: measure the parsed tree and set `minutesRead` in Astro and Next.js MDX front matter
+- ⚛️ **React**: a `<ReadingTime>` component and a `useReadingTime` hook, server components included
 - 🛡️ **Never throws**: `null`, numbers or broken markup give a result, not an error
 - ⚡ **Fast**: linear time; 1 MB of Markdown takes about 35 ms
-- 📦 **Zero dependencies**: Node.js, browsers and edge runtimes, ESM and CommonJS, with TypeScript types
+- 📦 **Zero dependencies**: Node.js, browsers and edge runtimes, ESM and CommonJS, with TypeScript types. The plugins import nothing from unified, and React is needed only for `minread/react`
 
 ## Installation
 
@@ -96,7 +100,130 @@ minread(text, { formatText: (min) => `${min} मिनट पढ़ें` }); /
 minread(text, { label: "min" });                           // "3 min"
 ```
 
+## remark, rehype and MDX
+
+If your site already parses Markdown with unified (Astro, Next.js with MDX, Docusaurus and most static site generators do), add a plugin and get the reading time from the parsed tree, with no second parse.
+
+```js
+import { remarkMinread } from "minread/remark";
+import { rehypeMinread } from "minread/rehype";
+
+unified().use(remarkParse).use(remarkMinread);   // Markdown and MDX
+unified().use(rehypeParse).use(rehypeMinread);   // HTML
+```
+
+Each plugin sets:
+
+| Where | What |
+|---|---|
+| `file.data.minread` | The full result: `{ text, minutes, time, words, images, codeLines? }` |
+| `file.data.astro.frontmatter.minutesRead` | `text`, e.g. "3 min read". In Astro only |
+| `file.data.matter.minutesRead` | `text`, when front matter was parsed there first, as next-mdx-remote does with `parseFrontmatter` |
+| `file.data.frontmatter.minutesRead` | `text`, when another plugin has put front matter there |
+
+The plugins take every [option](#options) except `format`, plus:
+
+| Option | Default | What it does |
+|---|---|---|
+| `dataKey` | `"minread"` | Key for the result in `file.data` |
+| `frontmatterKey` | `"minutesRead"` | Field for `text` in the front matter objects above. `false` leaves front matter alone |
+
+What they read:
+
+- **remark (Markdown and MDX)**: text and inline code are read. Code blocks count as code, images and `<img>` as images. Front matter, link definitions, autolink URLs, footnote markers and HTML comments are not read, and front matter is skipped even without a front matter plugin. In MDX, text inside JSX elements like `<Callout>` is read; imports, exports, `{expressions}` and attributes are not.
+- **rehype (HTML)**: the same rules as `minread(html)`: `<pre>` is code, `<img>` is an image, and `<script>`, `<style>`, `<noscript>`, `<template>`, `<svg>`, comments and `hidden` elements are not read.
+
+For the same Markdown document the plugins give the same result as `minread(markdown)`. For MDX they read a little less, because `minread(string)` can't tell imports and expressions from text.
+
+Already have a tree? `minreadMdast(tree, options)` from `minread/remark` and `minreadHast(tree, options)` from `minread/rehype` return the result directly.
+
+## React
+
+```jsx
+import { ReadingTime, useReadingTime } from "minread/react";
+
+<ReadingTime source={post.body} />                        // <span>4 min read</span>
+<ReadingTime source={post.body} as="small" className="muted" />
+<ReadingTime source={post.body} options={{ wordsPerMinute: 200 }}>
+  {(r) => `${r.text} · ${r.words} words`}
+</ReadingTime>
+
+const { text, minutes } = useReadingTime(post.body);    // memoized
+```
+
+`as` sets the element (`"span"` by default), other props such as `className` go to it, and a function child renders anything you like from the result. `useReadingTime` computes again only when the text or an option changes, so inline options are fine. Both work in React Server Components. React 16.8 or later is a peer dependency of `minread/react` only.
+
 ## Recipes
+
+**Astro: `minutesRead` in every Markdown and MDX page**
+
+Add the remark plugin. Astro's MDX integration uses the same Markdown plugins by default.
+
+```js
+// astro.config.mjs
+import { defineConfig } from "astro/config";
+import { remarkMinread } from "minread/remark";
+
+export default defineConfig({
+  markdown: {
+    remarkPlugins: [remarkMinread],
+  },
+});
+```
+
+Pages with a `layout` get it in their front matter:
+
+```astro
+---
+// src/layouts/BlogPost.astro
+const { frontmatter } = Astro.props;
+---
+<h1>{frontmatter.title}</h1>
+<p>{frontmatter.minutesRead}</p>
+<slot />
+```
+
+Content collections get it from `render()`:
+
+```astro
+---
+import { getEntry, render } from "astro:content";
+
+const post = await getEntry("blog", Astro.params.slug);
+const { Content, remarkPluginFrontmatter } = await render(post);
+---
+<p>{remarkPluginFrontmatter.minutesRead}</p>
+<Content />
+```
+
+**Next.js: MDX with next-mdx-remote**
+
+With `parseFrontmatter`, the reading time is added to the returned `frontmatter`:
+
+```jsx
+// app/blog/[slug]/page.jsx
+import fs from "node:fs/promises";
+import { compileMDX } from "next-mdx-remote/rsc";
+import { remarkMinread } from "minread/remark";
+
+export default async function Post({ params }) {
+  const { slug } = await params;
+  const source = await fs.readFile(`content/posts/${slug}.mdx`, "utf8");
+  const { content, frontmatter } = await compileMDX({
+    source,
+    options: { parseFrontmatter: true, mdxOptions: { remarkPlugins: [remarkMinread] } },
+  });
+  return (
+    <article>
+      <h1>{frontmatter.title}</h1>
+      <p>{frontmatter.minutesRead}</p>
+      {content}
+    </article>
+  );
+}
+```
+
+The same `remarkPlugins: [remarkMinread]` works anywhere MDX takes remark plugins. Where the file isn't returned to you, as with `@next/mdx`, use `minread(source)` on the file, as below.
 
 **Next.js or MDX: a list of blog posts**
 
@@ -155,15 +282,39 @@ for (const file of await fs.readdir("posts")) {
 await fs.writeFile("reading-times.json", JSON.stringify(times, null, 2));
 ```
 
+**rehype: HTML from a CMS**
+
+```js
+import { unified } from "unified";
+import rehypeParse from "rehype-parse";
+import rehypeStringify from "rehype-stringify";
+import { rehypeMinread } from "minread/rehype";
+
+const file = await unified()
+  .use(rehypeParse, { fragment: true })
+  .use(rehypeMinread)
+  .use(rehypeStringify)
+  .process(cmsHtml);
+
+file.data.minread.text; // "6 min read"
+```
+
+In Astro or MDX, `rehypePlugins: [rehypeMinread]` works like the remark plugin.
+
 **React: a "5 min read" badge**
 
 ```jsx
-import { useMemo } from "react";
-import { minread } from "minread";
+import { ReadingTime } from "minread/react";
 
-export function ReadingTime({ content }) {
-  const { text, words } = useMemo(() => minread(content), [content]);
-  return <span title={`${words} words`}>{text}</span>;
+export function PostCard({ post }) {
+  return (
+    <article>
+      <h2>{post.title}</h2>
+      <ReadingTime source={post.body} className="muted">
+        {({ text, words }) => <span title={`${words} words`}>{text}</span>}
+      </ReadingTime>
+    </article>
+  );
 }
 ```
 
@@ -200,6 +351,12 @@ minutes = words              / wordsPerMinute      (230)
 | `countWords(input, options?)` | `number` | The `words` count alone. Takes the `format` option |
 | `formatDuration(minutes)` | `string` | `0` → "0 min read", `0.4` → "< 1 min read", `4.2` → "5 min read", `65` → "1 hr 5 min read" |
 | `detectFormat(input)` | `"text" \| "markdown" \| "html"` | The format `format: "auto"` would choose |
+| `remarkMinread(options?)` from `minread/remark` | remark plugin | Reading time of Markdown and MDX trees, stored on the file. See [remark, rehype and MDX](#remark-rehype-and-mdx) |
+| `minreadMdast(tree, options?)` from `minread/remark` | result | Reading time of an mdast tree you already have |
+| `rehypeMinread(options?)` from `minread/rehype` | rehype plugin | Reading time of HTML trees, stored on the file |
+| `minreadHast(tree, options?)` from `minread/rehype` | result | Reading time of a hast tree you already have |
+| `<ReadingTime source options? as? />` from `minread/react` | element | Renders `text`, e.g. `<span>3 min read</span>`. See [React](#react) |
+| `useReadingTime(text, options?)` from `minread/react` | result | Memoized `minread` for React components |
 
 The result:
 

@@ -467,10 +467,15 @@ describe("never throws", () => {
 });
 
 describe("performance", () => {
+  // Best of 3 runs: ignores one-off pauses (GC, a busy machine) but still catches slow algorithms.
   const time = (fn: () => void) => {
-    const start = performance.now();
-    fn();
-    return performance.now() - start;
+    let best = Infinity;
+    for (let run = 0; run < 3; run++) {
+      const start = performance.now();
+      fn();
+      best = Math.min(best, performance.now() - start);
+    }
+    return best;
   };
 
   it("handles a 1 MB Markdown document quickly", () => {

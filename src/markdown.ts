@@ -36,13 +36,23 @@ function indentWidth(line: string): number {
   return width;
 }
 
+const OPEN_MATTER = /^(?:---|\+\+\+)\r?\n/;
+const CLOSE_YAML = /^(?:---|\.\.\.)[ \t]*\r?$/m;
+const CLOSE_TOML = /^\+\+\+[ \t]*\r?$/m;
+
+/** Where YAML (`---`) or TOML (`+++`) front matter ends, or 0 when there is none. Skips a byte-order mark. */
+export function frontMatterEnd(s: string): number {
+  const bom = s.charCodeAt(0) === 0xfeff ? 1 : 0;
+  const open = OPEN_MATTER.exec(bom ? s.slice(1, 6) : s.slice(0, 5));
+  if (!open) return 0;
+  const start = bom + open[0].length;
+  const m = (open[0][0] === "-" ? CLOSE_YAML : CLOSE_TOML).exec(s.slice(start));
+  return m ? start + m.index + m[0].length : 0;
+}
+
 function stripFrontMatter(s: string): string {
-  const open = s.slice(0, 4);
-  if (open !== "---\n" && open !== "+++\n") return s;
-  const close = open === "---\n" ? /^(?:---|\.\.\.)[ \t]*$/m : /^\+\+\+[ \t]*$/m;
-  const m = close.exec(s.slice(4));
-  if (!m) return s;
-  return s.slice(4 + m.index + m[0].length);
+  const end = frontMatterEnd(s);
+  return end > 0 ? s.slice(end) : s;
 }
 
 /** Removes block markers that would be read as words: list numbers, task boxes, link definitions. */
