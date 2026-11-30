@@ -32,6 +32,13 @@ minread(post).text
 // → "3 min read"
 ```
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ckgiri/minread/main/docs/minread-preview-dark.png">
+    <img src="https://raw.githubusercontent.com/ckgiri/minread/main/docs/minread-preview.png" alt="Code calling minread() on a post, returning 3 min read, 650 words and 2.83 minutes, next to a blog list with reading times for an English post, a long post with images and code, a Hindi post and a Chinese post." width="100%">
+  </picture>
+</p>
+
 ## ✨ Features
 
 - ⏱️ **Familiar result**: `{ text, minutes, time, words }`, plus `images` and `codeLines`
