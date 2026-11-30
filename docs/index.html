@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>minread demo</title>
+<meta name="description" content="Paste a blog post and get its reading time (&quot;5 min read&quot;) with minread: Markdown and HTML aware, with Chinese, Japanese, Korean and image support. Runs in your browser.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --panel: #f6f8fa; --card: #ffffff; --border: #d0d7de; --text: #1f2328; --muted: #656d76;
+    --accent: #bc4c00; --accent-bg: #fff1e5; --accent-text: #ffffff; --code: #eff1f3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --panel: #161b22; --card: #0d1117; --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+      --accent: #f0883e; --accent-bg: rgba(219,109,40,.18); --accent-text: #0d1117; --code: #161b22;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  header h1 { font-size: 40px; margin: 0; letter-spacing: -1px; }
+  header h1 b { color: var(--accent); }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 18px; }
+  .links { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .links a, .links code { font-size: 14px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); text-decoration: none; background: var(--panel); }
+  .links code { font-family: ui-monospace, Consolas, monospace; }
+  .links span { font-size: 14px; color: var(--muted); }
+  section { margin-top: 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  section > h2 { margin: 0; padding: 14px 18px; font-size: 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: 14px; flex: none; }
+  .body { padding: 18px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } header h1 { font-size: 32px; } }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chips button { font: 14px inherit; font-size: 14px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .chips button.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  textarea { width: 100%; min-height: 380px; font: 14px/1.6 ui-monospace, Consolas, monospace; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; resize: vertical; }
+  textarea:focus, select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .big { font-size: 40px; font-weight: 800; color: var(--accent); line-height: 1.1; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0 0; font-size: 15px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .controls { margin-top: 16px; display: grid; gap: 10px; font-size: 15px; }
+  .controls label { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  select, input[type=number] { font: inherit; font-size: 14px; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+  input[type=range] { width: 140px; accent-color: var(--accent); }
+  .checks { display: flex; gap: 14px; flex-wrap: wrap; }
+  .checks label { justify-content: flex-start; }
+  .post { padding: 12px 2px; border-bottom: 1px solid var(--border); }
+  .post:last-child { border-bottom: 0; }
+  .post b { display: block; font-size: 16px; }
+  .post span { color: var(--muted); font-size: 14px; }
+  .post span em { color: var(--accent); font-style: normal; font-weight: 600; }
+  pre { margin: 0; background: var(--code); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font: 13px/1.6 ui-monospace, Consolas, monospace; }
+  .note { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 14px; text-align: center; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>min<b>read</b> demo</h1>
+    <p>Paste a post and get an honest reading time. Everything runs in your browser.</p>
+    <div class="links">
+      <a href="https://github.com/ckgiri/minread">GitHub</a>
+      <a href="https://www.npmjs.com/package/minread">npm</a>
+      <code>npm install minread</code>
+      <span>minread 1.1.0</span>
+    </div>
+  </header>
+
+  <section>
+    <h2><span class="step">1</span> Paste text, Markdown or HTML</h2>
+    <div class="body split">
+      <div>
+        <div class="chips" id="chips"></div>
+        <textarea id="text" aria-label="Text to measure" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <div class="card">
+          <div class="big" id="big">–</div>
+          <div class="sub" id="sub"></div>
+          <dl id="stats"></dl>
+          <div class="controls">
+            <label>Format
+              <select id="format"><option value="auto">Detect</option><option value="markdown">Markdown</option><option value="html">HTML</option><option value="text">Plain text</option></select>
+            </label>
+            <label>Words per minute <span><input type="range" id="wpm" min="150" max="350" step="10" value="230"> <b id="wpm-out">230</b></span></label>
+            <label>Rounding
+              <select id="round"><option value="up">Up</option><option value="nearest">Nearest</option><option value="down">Down</option></select>
+            </label>
+            <div class="checks">
+              <label><input type="checkbox" id="code" checked> Count code</label>
+              <label><input type="checkbox" id="images" checked> Count images</label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="step">2</span> How it looks on a blog</h2>
+    <div class="body">
+      <div class="card" id="blog"></div>
+      <p class="note">Each post's time is calculated by minread from its full text when this page loads.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="step">3</span> Use it</h2>
+    <div class="body">
+      <pre>import { minread } from "minread";
+
+const { text, words, minutes } = minread(post.markdown);
+// text: "5 min read"
+
+// Astro and MDX: a remark plugin sets frontmatter.minutesRead
+import { remarkMinread } from "minread/remark";</pre>
+    </div>
+  </section>
+
+  <footer>minread is open source under the MIT license · <a href="https://github.com/ckgiri/minread">github.com/ckgiri/minread</a></footer>
+</main>
+
+<script type="module">
+  import { minread, detectFormat } from "https://cdn.jsdelivr.net/npm/minread@1.1.0/+esm";
+
+  const $ = (id) => document.getElementById(id);
+  const words = (n, list) => Array.from({ length: n }, (_, i) => list[i % list.length]).join(" ");
+  const EN = ["the", "team", "shipped", "a", "faster", "build", "pipeline", "and", "every", "deploy", "now", "takes", "less", "than", "two", "minutes"];
+
+  const SAMPLES = {
+    "English Markdown post": `---
+title: How we cut our build time in half
+date: 2026-11-28
+tags: [ci, performance]
+---
+
+# How we cut our build time in half
+
+${words(420, EN)}.
+
+![Build times before and after](https://example.com/images/build-times.png)
+
+## What changed
+
+Read the [full write-up on our engineering blog](https://example.com/engineering/build-times?utm_source=demo) for details.
+
+\`\`\`yaml
+steps:
+  - uses: actions/checkout@v5
+  - uses: actions/setup-node@v5
+    with:
+      cache: npm
+  - run: npm ci
+  - run: npm test
+\`\`\`
+
+${words(380, EN)}.
+
+![The new pipeline](https://example.com/images/pipeline.png)
+`,
+    "Chinese": "服务器组件让你在服务器上渲染界面，并把结果发送给浏览器。这样页面加载更快，也能减少发送到客户端的代码。".repeat(40),
+    "Hindi": "टाइपस्क्रिप्ट एक प्रोग्रामिंग भाषा है जो जावास्क्रिप्ट में टाइप जोड़ती है और बड़े प्रोजेक्ट को संभालना आसान बनाती है। ".repeat(50),
+    "HTML page": `<!doctype html><html><head><title>Release notes</title><style>body { font: 16px sans-serif }</style><script>window.analytics && analytics.track("view")<\/script></head>
+<body><article><h1>Release notes</h1><p>${words(600, EN)}.</p><img src="screenshot.png" alt="Screenshot"><pre><code>npm install our-tool@latest</code></pre><p>${words(200, EN)}.</p></article></body></html>`,
+  };
+
+  let current = "English Markdown post";
+  const chips = Object.keys(SAMPLES).map((name) => {
+    const b = Object.assign(document.createElement("button"), { type: "button", textContent: name });
+    b.onclick = () => { current = name; $("text").value = SAMPLES[name]; update(); };
+    return b;
+  });
+  $("chips").replaceChildren(...chips);
+
+  function update() {
+    chips.forEach((c) => c.classList.toggle("on", c.textContent === current && $("text").value === SAMPLES[current]));
+    const text = $("text").value;
+    $("wpm-out").textContent = $("wpm").value;
+    const options = { format: $("format").value, wordsPerMinute: Number($("wpm").value), round: $("round").value, code: $("code").checked, images: $("images").checked };
+    const t = performance.now();
+    const r = minread(text, options);
+    const ms = performance.now() - t;
+    $("big").textContent = r.text;
+    $("sub").textContent = `Exactly ${r.minutes.toFixed(2)} minutes · read as ${options.format === "auto" ? detectFormat(text) + " (detected)" : options.format} · measured in ${ms < 1 ? ms.toFixed(2) : ms.toFixed(1)} ms`;
+    const rows = [["Words", r.words.toLocaleString("en-US")], ["Images", r.images], ["Code lines", r.codeLines ?? 0], ["Time", `${Math.round(r.time / 1000)} seconds`]];
+    $("stats").replaceChildren(...rows.flatMap(([k, v]) => [Object.assign(document.createElement("dt"), { textContent: k }), Object.assign(document.createElement("dd"), { textContent: String(v) })]));
+  }
+  ["text", "format", "wpm", "round", "code", "images"].forEach((id) => { $(id).addEventListener("input", update); $(id).addEventListener("change", update); });
+
+  // Blog list: each time is computed from that post's text.
+  const POSTS = [
+    ["How we cut our build time in half", "Nov 28", SAMPLES["English Markdown post"]],
+    ["用十分钟了解 React 服务器组件", "Nov 21", SAMPLES["Chinese"]],
+    ["हिंदी में टाइपस्क्रिप्ट सीखें", "Nov 14", SAMPLES["Hindi"]],
+    ["Release notes", "Nov 7", SAMPLES["HTML page"]],
+  ];
+  $("blog").replaceChildren(...POSTS.map(([title, date, body]) => {
+    const r = minread(body);
+    const div = document.createElement("div");
+    div.className = "post";
+    const meta = document.createElement("span");
+    meta.append(`${date} · `, Object.assign(document.createElement("em"), { textContent: r.text }), r.images ? ` · ${r.images} image${r.images === 1 ? "" : "s"}` : "");
+    div.append(Object.assign(document.createElement("b"), { textContent: title }), meta);
+    return div;
+  }));
+
+  $("text").value = SAMPLES[current];
+  update();
+</script>
+</body>
+</html>
