@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+No changes to how the library behaves; upgrading is safe.
+
+- A live demo you can try in the browser: https://ckgiri.github.io/minread/, linked from the README.
+
 ## 1.1.0
 
 New entry points for remark, rehype, MDX and React. `minread()` and its results are unchanged, and the main entry still has no dependencies and imports nothing from React or unified.
