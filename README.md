@@ -14,6 +14,7 @@
 </p>
 
 <p>
+  <a href="https://ckgiri.github.io/minread/"><b>Try it live</b></a> ·
   <a href="#installation">Installation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#remark-rehype-and-mdx">remark, rehype and MDX</a> ·
@@ -28,6 +29,8 @@
 </div>
 
 **minread** is a lightweight, zero-dependency library that estimates how long a text takes to read. It understands Markdown and HTML, counts Chinese, Japanese, Korean and Thai by character, adds time for images and code, and gives you a ready-to-show label like "3 min read".
+
+**[Try it live →](https://ckgiri.github.io/minread/)** paste a post and get its reading time, in English, Chinese or Hindi.
 
 ```js
 minread(post).text
