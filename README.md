@@ -10,7 +10,7 @@
   <a href="https://www.npmjs.com/package/minread?activeTab=dependencies"><img src="https://img.shields.io/badge/dependencies-0-brightgreen" alt="zero dependencies"></a>
   <a href="https://www.npmjs.com/package/minread"><img src="https://img.shields.io/npm/types/minread" alt="TypeScript types included"></a>
   <a href="LICENSE"><img src="https://img.shields.io/npm/l/minread" alt="MIT license"></a>
-  <a href="#contributing"><img src="https://img.shields.io/badge/contributions-welcome-brightgreen" alt="contributions welcome"></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contributions-welcome-brightgreen" alt="contributions welcome"></a>
 </p>
 
 <p>
@@ -247,6 +247,8 @@ npm test
 ```
 
 Please open an [issue](https://github.com/ckgiri/minread/issues) before a large change. Keep it dependency-free and linear-time.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the project layout and the rules that keep minread reliable. Questions and ideas are welcome in [Discussions](https://github.com/ckgiri/minread/discussions), and everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Changelog
 

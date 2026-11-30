@@ -1,0 +1,39 @@
+name: Count looks wrong
+description: The word count or reading time looks wrong for a text.
+title: "Count looks wrong: "
+labels: ["counting"]
+body:
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample text
+      description: A short sample (or a link to it). Mention the language.
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: Format
+      options:
+        - auto
+        - text
+        - markdown
+        - html
+  - type: textarea
+    id: got
+    attributes:
+      label: What minread returned
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: minread version
+      placeholder: e.g. 1.0.0
